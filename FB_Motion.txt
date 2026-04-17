@@ -1,0 +1,48 @@
+cmd_Target := di_Target_Pos;
+cmd_Speed := di_Work_Speed;
+
+(* Komut sıfırlama *)
+cmd_Home_Run := FALSE;
+cmd_Abs_Move := FALSE;
+cmd_Jog_Fw := FALSE;
+cmd_Jog_Bw := FALSE;
+
+IF b_Enable THEN
+    
+    (* HOMING - En yüksek öncelik *)
+    IF b_Home_Req THEN
+        cmd_Home_Run := TRUE;
+        b_Busy := TRUE;
+        b_Home_Done := FALSE;
+        
+    (* ABSOLUTE MOVE *)
+    ELSIF b_Move_Req THEN
+        cmd_Abs_Move := TRUE;
+        b_Busy := TRUE;
+        b_Move_Done := FALSE;
+        
+    (* JOG FORWARD *)
+    ELSIF b_Jog_Fw THEN
+        cmd_Jog_Fw := TRUE;
+        cmd_Speed := di_Jog_Speed;
+        b_Busy := TRUE;
+        
+    (* JOG BACKWARD *)
+    ELSIF b_Jog_Bw THEN
+        cmd_Jog_Bw := TRUE;
+        cmd_Speed := di_Jog_Speed;
+        b_Busy := TRUE;
+        
+    (* IDLE *)
+    ELSE
+        b_Busy := FALSE;
+    END_IF;
+    
+ELSE
+    (* Enable yok - Tüm komutlar sıfır *)
+    b_Busy := FALSE;
+END_IF;
+
+(* Rising edge detection için *)
+prev_Home_Req := b_Home_Req;
+prev_Move_Req := b_Move_Req;

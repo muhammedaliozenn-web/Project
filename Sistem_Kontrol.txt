@@ -1,0 +1,59 @@
+(* EMG - NC kontaklar *)
+b_All_Emg_OK := i_EStop1
+            AND i_EStop2
+            AND i_EStop3
+            AND i_EStop4
+            AND NOT i_Conveyor1Alarm
+            AND NOT i_Conveyor2Alarm
+            AND NOT i_ZAxisAlarm
+            AND NOT i_YAxisAlarm;
+
+(* SİSTEM READY *)
+IF b_All_Emg_OK AND i_YAxisReady THEN
+    b_System_Ready := TRUE;
+ELSE
+    b_System_Ready := FALSE;
+    b_System_Run   := FALSE;
+END_IF;
+
+(* START / STOP *)
+IF i_Start AND b_System_Ready THEN
+    b_System_Run := TRUE;
+END_IF;
+
+IF i_Stop OR NOT b_All_Emg_OK THEN
+    b_System_Run := FALSE;
+END_IF;
+
+(* ALARM *)
+B_ALARM_ACTIVE := NOT b_All_Emg_OK
+              OR i_ZAxisAlarm
+              OR i_YAxisAlarm
+              OR i_Conveyor1Alarm
+              OR i_Conveyor2Alarm;
+
+(* KONVEYOR EMG *)
+q_Conveyor1EMG := b_All_Emg_OK;
+q_Conveyor2EMG := b_All_Emg_OK;
+
+(* LAMBALAR *)
+q_GreenLed  := b_System_Run AND b_All_Emg_OK;
+q_YellowLed := b_System_Ready AND NOT b_System_Run;
+q_RedLed    := B_ALARM_ACTIVE;
+q_StartLamp := b_System_Run;
+q_StopLamp  := NOT b_System_Run;
+q_ResetLamp := B_ALARM_ACTIVE;
+
+(* EMG LAMPALARI *)
+q_Emg1Lamp := NOT i_EStop1;
+q_Emg2Lamp := NOT i_EStop2;
+q_Emg3Lamp := NOT i_EStop3;
+q_Emg4Lamp := NOT i_EStop4;
+
+(* BUZZER - Delta TMR ile 500ms *)
+TMRH(T0, 500);
+IF B_ALARM_ACTIVE THEN
+    q_Buzzer := T0;
+ELSE
+    q_Buzzer := FALSE;
+END_IF;

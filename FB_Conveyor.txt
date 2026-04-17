@@ -1,0 +1,68 @@
+//=============================================================================
+// FB_ConveyorControl - KONVEYOR KONTROL FUNCTION BLOCK
+// Delta VFD007E21T - Analog çıkış ile hız kontrolü
+//=============================================================================
+
+FUNCTION_BLOCK FB_ConveyorControl
+
+VAR_INPUT
+    b_Enable        : BOOL;     // Sistem hazır
+    b_Error         : BOOL;     // VFD alarm
+    b_Start         : BOOL;     // Çalıştır komutu
+    b_Stop          : BOOL;     // Durdur komutu
+    b_Reset         : BOOL;     // Reset
+    f_Velocity      : REAL;     // Hız % (0.0 - 50.0 Hz)
+END_VAR
+
+VAR_OUTPUT
+    b_MotorOn       : BOOL;     // Motor çalışıyor
+    i_AnalogOut     : INT;      // Analog çıkış değeri (0-4000 = 0-10V = 0-50Hz)
+    b_Ready         : BOOL;     // Hazır
+    b_Run           : BOOL;     // Çalışma durumu
+    b_ResetOut      : BOOL;     // Reset çıkışı (VFD reset için)
+END_VAR
+
+VAR
+    f_TempVelocity  : REAL;
+END_VAR
+
+//--- Güvenlik ---
+IF NOT b_Enable OR b_Error THEN
+    b_MotorOn       := FALSE;
+    i_AnalogOut     := 0;
+    b_Run           := FALSE;
+    b_Ready         := FALSE;
+    b_ResetOut      := FALSE;
+    RETURN;
+END_IF;
+
+b_Ready             := TRUE;
+b_ResetOut          := b_Reset;
+
+//--- Start/Stop ---
+IF b_Start THEN
+    b_Run           := TRUE;
+END_IF;
+
+IF b_Stop THEN
+    b_Run           := FALSE;
+END_IF;
+
+//--- Hız Sınırlama ---
+f_TempVelocity      := f_Velocity;
+IF f_TempVelocity < 0.0  THEN f_TempVelocity := 0.0;  END_IF;
+IF f_TempVelocity > 50.0 THEN f_TempVelocity := 50.0; END_IF;
+
+//--- Analog Çıkış Hesabı ---
+// AS04DA-A: 0-4000 = 0-10V
+// VFD: AVI'ye 0-10V = 0-50Hz
+// 4000 = 10V = 50Hz = Max hız
+IF b_Run THEN
+    b_MotorOn       := TRUE;
+    i_AnalogOut     := REAL_TO_INT((f_TempVelocity / 50.0) * 4000.0);
+ELSE
+    b_MotorOn       := FALSE;
+    i_AnalogOut     := 0;
+END_IF;
+
+END_FUNCTION_BLOCK

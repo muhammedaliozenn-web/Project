@@ -1,0 +1,89 @@
+(* ============================================================================
+   1. FB ÇAĞRILARI (Z ve Y Eksenleri)
+   ============================================================================ *)
+
+(* Z Ekseni Kontrol Bloğu *)
+Z_Axis_FB(
+    b_Enable := b_System_Run, 
+    b_Move_Req := b_Z_Git, 
+    di_Target_Pos := di_Z_Hedef,
+    di_Work_Speed := 5000, 
+    di_Jog_Speed := 2000,
+    b_Home_Req := b_Home_Req,
+    b_Jog_Fw := B_Z_JOG_ILERI,
+    b_Jog_Bw := B_Z_JOG_GERI
+);
+
+(* Y Ekseni Kontrol Bloğu *)
+Y_Axis_FB(
+    b_Enable := b_System_Run, 
+    b_Move_Req := b_Y_Git, 
+    di_Target_Pos := di_Y_Hedef,
+    di_Work_Speed := 5000, 
+    di_Jog_Speed := 2000,
+    b_Home_Req := b_Home_Req,
+    b_Jog_Fw := B_Y_JOG_ILERI,
+    b_Jog_Bw := B_Y_JOG_GERI
+);
+
+(* ============================================================================
+   2. Z EKSENİ FİZİKSEL KOMUTLAR (Eksen 1)
+   ============================================================================ *)
+
+(* Z JOG *)
+IF (Z_Axis_FB.cmd_Jog_Fw OR Z_Axis_FB.cmd_Jog_Bw) THEN
+    DJOG(100, Z_Axis_FB.cmd_Speed, 100, q_ZAxis_Pulse, q_ZAxisSing);
+    M_Z_JOGFW := TRUE; 
+ELSIF (NOT (Z_Axis_FB.cmd_Jog_Fw OR Z_Axis_FB.cmd_Jog_Bw)) AND M_Z_JOGFW THEN
+    SM460 := TRUE; 
+    M_Z_JOGFW := FALSE;
+END_IF;
+
+(* Z DDRVA (Mutlak Git) *)
+IF Z_Axis_FB.cmd_Abs_Move THEN
+    DDRVA(Z_Axis_FB.cmd_Target, Z_Axis_FB.cmd_Speed, q_ZAxis_Pulse, q_ZAxisSing);
+    M_Z_MOVE_REQ := TRUE;
+ELSIF (NOT Z_Axis_FB.cmd_Abs_Move) AND M_Z_MOVE_REQ THEN
+    SM460 := TRUE; 
+    M_Z_MOVE_REQ := FALSE;
+END_IF;
+
+(* Z DZRN (Home) *)
+IF Z_Axis_FB.cmd_Home_Run THEN
+    DZRN(10000, 500, 1, i_ZHome, q_ZAxis_Pulse);
+    M_Z_HOME_REQ := TRUE;
+ELSIF (NOT Z_Axis_FB.cmd_Home_Run) AND M_Z_HOME_REQ THEN
+    SM460 := TRUE; 
+    M_Z_HOME_REQ := FALSE;
+END_IF;
+
+(* ============================================================================
+   3. Y EKSENİ FİZİKSEL KOMUTLAR (Eksen 2)
+   ============================================================================ *)
+
+(* Y JOG *)
+IF (Y_Axis_FB.cmd_Jog_Fw OR Y_Axis_FB.cmd_Jog_Bw) THEN
+    DJOG(100, Y_Axis_FB.cmd_Speed, 100, q_YAxis_Pulse, q_YAxisSing);
+    M_Y_JOGFW := TRUE; 
+ELSIF (NOT (Y_Axis_FB.cmd_Jog_Fw OR Y_Axis_FB.cmd_Jog_Bw)) AND M_Y_JOGFW THEN
+    SM470 := TRUE; (* Eksen 2 Reset Biti *)
+    M_Y_JOGFW := FALSE;
+END_IF;
+
+(* Y DDRVA (Mutlak Git) *)
+IF Y_Axis_FB.cmd_Abs_Move THEN
+    DDRVA(Y_Axis_FB.cmd_Target, Y_Axis_FB.cmd_Speed, q_YAxis_Pulse, q_YAxisSing);
+    M_Y_MOVE_REQ := TRUE;
+ELSIF (NOT Y_Axis_FB.cmd_Abs_Move) AND M_Y_MOVE_REQ THEN
+    SM470 := TRUE; 
+    M_Y_MOVE_REQ := FALSE;
+END_IF;
+
+(* Y DZRN (Home) *)
+IF Y_Axis_FB.cmd_Home_Run THEN
+    DZRN(10000, 500, 1, i_YHome, q_YAxis_Pulse);
+    M_Y_HOME_REQ := TRUE;
+ELSIF (NOT Y_Axis_FB.cmd_Home_Run) AND M_Y_HOME_REQ THEN
+    SM470 := TRUE; 
+    M_Y_HOME_REQ := FALSE;
+END_IF;
